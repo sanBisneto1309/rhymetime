@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RhymeTime — Find Your Rhyme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Bebas+Neue&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0e0b08;
+      --paper: #f5efe6;
+      --cream: #ede4d4;
+      --gold: #c8973a;
+      --gold-light: #e8c06a;
+      --rust: #b84c2a;
+      --sage: #5a7a60;
+      --purple: #5c3d6e;
+      --charcoal: #2a2520;
+      --shadow: rgba(14,11,8,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background-color: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      background: var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease, width 0.2s ease, height 0.2s ease;
+      mix-blend-mode: multiply;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.18s ease, width 0.25s ease, height 0.25s ease, opacity 0.25s ease;
+      opacity: 0.6;
+    }
+    body:hover .cursor { opacity: 1; }
+
+    /* Noise texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.5;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 48px;
+      border-bottom: 1px solid rgba(200, 151, 58, 0.25);
+      position: relative;
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 4px;
+      color: var(--ink);
+      position: relative;
+    }
+    .logo span { color: var(--gold); }
+    .logo::after {
+      content: '♩';
+      font-size: 1rem;
+      color: var(--gold);
+      position: absolute;
+      top: -4px;
+      right: -18px;
+      animation: noteBounce 2s ease-in-out infinite;
+    }
+    @keyframes noteBounce {
+      0%, 100% { transform: translateY(0) rotate(-10deg); }
+      50% { transform: translateY(-5px) rotate(10deg); }
+    }
+    .tagline {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg-text {
+      position: absolute;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(120px, 22vw, 260px);
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(200,151,58,0.12);
+      letter-spacing: -4px;
+      user-select: none;
+      pointer-events: none;
+      white-space: nowrap;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.65rem;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: var(--rust);
+      margin-bottom: 20px;
+      z-index: 1;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.2s forwards;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 7vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--ink);
+      z-index: 1;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 0.35s forwards;
+    }
+    .hero-title em {
+      font-style: italic;
+      color: var(--gold);
+      position: relative;
+    }
+    .hero-title em::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border-radius: 2px;
+    }
+
+    .hero-sub {
+      font-size: 0.8rem;
+      letter-spacing: 1.5px;
+      color: var(--charcoal);
+      opacity: 0.6;
+      margin-top: 16px;
+      max-width: 420px;
+      line-height: 1.8;
+      z-index: 1;
+      opacity: 0;
+      animation: fadeUp 0.9s ease 0.5s forwards;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── SEARCH ZONE ─── */
+    .search-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      margin-top: 52px;
+      padding: 0 24px;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+      margin-left: auto;
+      margin-right: auto;
+      opacity: 0;
+      animation: fadeUp 1s ease 0.65s forwards;
+    }
+
+    .lang-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .lang-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border-radius: 2px;
+      border: 1.5px solid rgba(200,151,58,0.35);
+      background: transparent;
+      color: var(--charcoal);
+      cursor: none;
+      transition: all 0.2s ease;
+    }
+    .lang-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(200,151,58,0.06);
+    }
+    .lang-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .search-row {
+      display: flex;
+      width: 100%;
+      gap: 0;
+      position: relative;
+    }
+
+    .search-input {
+      flex: 1;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-style: italic;
+      padding: 20px 28px;
+      border: 2px solid var(--ink);
+      border-right: none;
+      border-radius: 4px 0 0 4px;
+      background: var(--cream);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+      cursor: none;
+    }
+    .search-input::placeholder {
+      color: rgba(42,37,32,0.3);
+      font-style: italic;
+    }
+    .search-input:focus {
+      border-color: var(--gold);
+      background: #fff;
+    }
+
+    .search-btn {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 3px;
+      padding: 20px 32px;
+      border: 2px solid var(--ink);
+      border-radius: 0 4px 4px 0;
+      background: var(--ink);
+      color: var(--paper);
+      cursor: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .search-btn:hover {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink);
+    }
+    .search-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ─── LOADING ─── */
+    .loading-zone {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 60px 24px;
+    }
+    .loading-zone.visible { display: flex; }
+
+    .vinyl {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--ink) 0deg 20deg,
+        #3a3530 20deg 40deg,
+        var(--ink) 40deg 60deg,
+        #3a3530 60deg 80deg,
+        var(--ink) 80deg 100deg,
+        #3a3530 100deg 120deg,
+        var(--ink) 120deg 140deg,
+        #3a3530 140deg 160deg,
+        var(--ink) 160deg 180deg,
+        #3a3530 180deg 200deg,
+        var(--ink) 200deg 220deg,
+        #3a3530 220deg 240deg,
+        var(--ink) 240deg 260deg,
+        #3a3530 260deg 280deg,
+        var(--ink) 280deg 300deg,
+        #3a3530 300deg 320deg,
+        var(--ink) 320deg 340deg,
+        #3a3530 340deg 360deg
+      );
+      position: relative;
+      animation: spin 1.4s linear infinite;
+    }
+    .vinyl::after {
+      content: '';
+      position: absolute;
+      inset: 28%;
+      background: var(--gold);
+      border-radius: 50%;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+    /* ─── RESULTS ─── */
+    .results-zone {
+      display: none;
+      padding: 60px 48px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .results-zone.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 40px;
+      border-bottom: 1px solid rgba(200,151,58,0.25);
+      padding-bottom: 20px;
+    }
+    .results-query {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem;
+      font-style: italic;
+      color: var(--gold);
+    }
+    .results-meta {
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      opacity: 0.5;
+    }
+
+    .rhyme-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    .rhyme-group {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.5s ease forwards;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .group-suffix {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem;
+      letter-spacing: 3px;
+      color: var(--rust);
+    }
+    .group-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(184,76,42,0.3), transparent);
+    }
+    .group-count {
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      color: var(--charcoal);
+      opacity: 0.4;
+      text-transform: uppercase;
+    }
+
+    .words-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* ─── ERROR / EMPTY ─── */
+    .message-zone {
+      display: none;
+      text-align: center;
+      padding: 60px 24px;
+    }
+    .message-zone.visible { display: block; }
+    .message-icon { font-size: 2.5rem; margin-bottom: 16px; }
+    .message-text {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--charcoal);
+      opacity: 0.6;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid rgba(200,151,58,0.2);
+      padding: 28px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 80px;
+    }
+    footer p {
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      opacity: 0.35;
+    }
+    .footer-notes {
+      display: flex;
+      gap: 8px;
+    }
+    .note {
+      font-size: 1.1rem;
+      color: var(--gold);
+      opacity: 0.4;
+      animation: noteBounce 2s ease-in-out infinite;
+    }
+    .note:nth-child(2) { animation-delay: 0.4s; }
+    .note:nth-child(3) { animation-delay: 0.8s; }
+
+    /* ─── DECORATIVE LINES ─── */
+    .deco-line {
+      position: fixed;
+      background: linear-gradient(180deg, transparent, rgba(200,151,58,0.1), transparent);
+      width: 1px;
+      height: 100vh;
+      top: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .deco-line.left { left: 40px; }
+    .deco-line.right { right: 40px; }
+
+    /* ─── COPY TOAST ─── */
+    .copy-toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: var(--gold);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 12px 24px;
+      border-radius: 3px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 5000;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    .copy-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ─── HISTORY PANEL ─── */
+    .history-section {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: none;
+    }
+    .history-section.visible { display: block; }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .history-label {
+      font-size: 0.6rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      opacity: 0.45;
+    }
+    .history-clear {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--rust);
+      background: none;
+      border: none;
+      cursor: none;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .history-clear:hover { opacity: 1; }
+
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .history-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      padding: 7px 14px;
+      border-radius: 2px;
+      border: 1px solid rgba(200,151,58,0.25);
+      background: transparent;
+      color: var(--charcoal);
+      cursor: none;
+      transition: all 0.18s ease;
+    }
+    .history-chip:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(200,151,58,0.05);
+    }
+    .history-chip .chip-lang {
+      font-size: 0.5rem;
+      opacity: 0.5;
+      letter-spacing: 2px;
+    }
+
+    /* ─── WORD CHIP COPY STATE ─── */
+    .word-chip {
+      position: relative;
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      padding: 10px 20px;
+      border-radius: 3px;
+      background: var(--cream);
+      border: 1.5px solid transparent;
+      color: var(--ink);
+      cursor: none;
+      transition: all 0.2s ease;
+      overflow: hidden;
+    }
+    .word-chip::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s ease;
+      z-index: 0;
+    }
+    .word-chip:hover::before { transform: scaleX(1); }
+    .word-chip:hover { color: var(--ink); border-color: var(--gold); }
+    .word-chip span { position: relative; z-index: 1; }
+    .word-chip .type-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.5rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: block;
+      margin-top: 2px;
+      transition: color 0.2s ease;
+      z-index: 1;
+      position: relative;
+    }
+    .word-chip:hover .type-badge { color: var(--charcoal); }
+
+    /* copy icon hint */
+    .word-chip .copy-hint {
+      position: absolute;
+      top: 6px; right: 8px;
+      font-size: 0.6rem;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 2;
+    }
+    .word-chip:hover .copy-hint { opacity: 0.5; }
+    .word-chip.copied::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 1.1rem;
+      background: var(--sage);
+      color: white;
+      border-radius: 2px;
+      animation: flashCheck 0.6s ease forwards;
+    }
+    @keyframes flashCheck {
+      0% { opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ─── DICTIONARY SOURCES BADGE ─── */
+    .sources-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .source-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(90,122,96,0.4);
+      color: var(--sage);
+      background: rgba(90,122,96,0.05);
+    }
+    .source-badge.ai { border-color: rgba(200,151,58,0.4); color: var(--gold); background: rgba(200,151,58,0.05); }
+
+    @media (max-width: 600px) {
+      header { padding: 20px 24px; }
+      .hero { padding: 60px 20px 40px; }
+      footer { flex-direction: column; gap: 12px; padding: 24px; }
+      .results-zone { padding: 40px 24px; }
+      .search-input { font-size: 1.1rem; padding: 16px 18px; }
+      .search-btn { font-size: 0.9rem; padding: 16px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="deco-line left"></div>
+  <div class="deco-line right"></div>
+
+  <header>
+    <div class="logo">Rhyme<span>Time</span></div>
+    <div class="tagline">The Rhyme Search Engine</div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-bg-text" aria-hidden="true">RHYME</div>
+      <p class="hero-eyebrow">✦ Words that sing together ✦</p>
+      <h1 class="hero-title">Find your <em>perfect</em><br>rhyme</h1>
+      <p class="hero-sub" style="opacity:0;animation:fadeUp 0.9s ease 0.5s forwards">
+        Type a word, choose a language, and discover every syllable that echoes back.
+      </p>
+
+      <!-- SEARCH ZONE -->
+      <div class="search-zone">
+        <div class="lang-selector" id="langSelector">
+          <button class="lang-btn active" data-lang="pt-BR">🇧🇷 Português</button>
+          <button class="lang-btn" data-lang="en-US">🇺🇸 English</button>
+          <button class="lang-btn" data-lang="es-ES">🇪🇸 Español</button>
+          <button class="lang-btn" data-lang="fr-FR">🇫🇷 Français</button>
+          <button class="lang-btn" data-lang="it-IT">🇮🇹 Italiano</button>
+          <button class="lang-btn" data-lang="de-DE">🇩🇪 Deutsch</button>
+        </div>
+
+        <div class="search-row">
+          <input
+            class="search-input"
+            id="wordInput"
+            type="text"
+            placeholder="amor, love, coeur…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="search-btn" id="searchBtn">Rimar ♩</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <div class="history-section" id="historySection">
+      <div class="history-header">
+        <span class="history-label">✦ Buscas recentes</span>
+        <button class="history-clear" id="historyClear">Limpar ×</button>
+      </div>
+      <div class="history-chips" id="historyChips"></div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-zone" id="loadingZone">
+      <div class="vinyl"></div>
+      <p class="loading-text">Composing rhymes…</p>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results-zone" id="resultsZone">
+      <div class="results-header">
+        <div>
+          <div style="display:flex;align-items:baseline;gap:16px">
+            <div class="results-query" id="resultsQuery"></div>
+            <div class="results-meta" id="resultsMeta"></div>
+          </div>
+          <div class="sources-bar" id="sourcesBar"></div>
+        </div>
+      </div>
+      <div class="rhyme-groups" id="rhymeGroups"></div>
+    </div>
+
+    <!-- MESSAGE -->
+    <div class="message-zone" id="messageZone">
+      <div class="message-icon" id="messageIcon">🎵</div>
+      <p class="message-text" id="messageText"></p>
+    </div>
+  </main>
+
+  <footer>
+    <p>RhymeTime © 2025 — Powered by Claude AI</p>
+    <div class="footer-notes">
+      <span class="note">♩</span>
+      <span class="note">♪</span>
+      <span class="note">♫</span>
+    </div>
+  </footer>
+
+  <div class="copy-toast" id="copyToast">Copiado ✓</div>
+
+  <script>
+    // ══════════════════════════════════════════════
+    //  CUSTOM CURSOR
+    // ══════════════════════════════════════════════
+    const cursor = document.getElementById('cursor');
+    const cursorRing = document.getElementById('cursorRing');
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+      setTimeout(() => {
+        cursorRing.style.left = e.clientX + 'px';
+        cursorRing.style.top = e.clientY + 'px';
+      }, 60);
+    });
+    function attachCursorExpand(el) {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '20px'; cursor.style.height = '20px';
+        cursorRing.style.width = '50px'; cursorRing.style.height = '50px';
+        cursorRing.style.opacity = '0.3';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '12px'; cursor.style.height = '12px';
+        cursorRing.style.width = '36px'; cursorRing.style.height = '36px';
+        cursorRing.style.opacity = '0.6';
+      });
+    }
+    document.querySelectorAll('button, input, a').forEach(attachCursorExpand);
+
+    // ══════════════════════════════════════════════
+    //  LANGUAGE SELECTOR
+    // ══════════════════════════════════════════════
+    let selectedLang = 'pt-BR';
+    const langNames = {
+      'pt-BR': 'Português (BR)',
+      'en-US': 'English (US)',
+      'es-ES': 'Español',
+      'fr-FR': 'Français',
+      'it-IT': 'Italiano',
+      'de-DE': 'Deutsch'
+    };
+    const searchLabels = {
+      'pt-BR':'Rimar ♩', 'en-US':'Rhyme ♩', 'es-ES':'Rimar ♩',
+      'fr-FR':'Rimer ♩', 'it-IT':'Rimare ♩', 'de-DE':'Reimen ♩'
+    };
+    document.getElementById('langSelector').addEventListener('click', e => {
+      const btn = e.target.closest('.lang-btn');
+      if (!btn) return;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedLang = btn.dataset.lang;
+      document.getElementById('searchBtn').textContent = searchLabels[selectedLang] || 'Rhyme ♩';
+    });
+
+    // ══════════════════════════════════════════════
+    //  COPY TOAST
+    // ══════════════════════════════════════════════
+    function showCopyToast(word) {
+      const toast = document.getElementById('copyToast');
+      toast.textContent = `"${word}" copiado ✓`;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function copyWord(word, chipEl) {
+      navigator.clipboard.writeText(word).then(() => {
+        showCopyToast(word);
+        chipEl.classList.add('copied');
+        setTimeout(() => chipEl.classList.remove('copied'), 650);
+      }).catch(() => {
+        // Fallback for clipboard API not available
+        const ta = document.createElement('textarea');
+        ta.value = word;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showCopyToast(word);
+        chipEl.classList.add('copied');
+        setTimeout(() => chipEl.classList.remove('copied'), 650);
+      });
+    }
+
+    // ══════════════════════════════════════════════
+    //  SEARCH HISTORY (localStorage)
+    // ══════════════════════════════════════════════
+    const HISTORY_KEY = 'rhymetime_history';
+    const MAX_HISTORY = 12;
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function saveToHistory(word, lang) {
+      let history = loadHistory();
+      // Remove duplicate same word+lang
+      history = history.filter(h => !(h.word === word && h.lang === lang));
+      history.unshift({ word, lang, time: Date.now() });
+      if (history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+      const section = document.getElementById('historySection');
+      const container = document.getElementById('historyChips');
+
+      if (history.length === 0) {
+        section.classList.remove('visible');
+        return;
+      }
+
+      section.classList.add('visible');
+      container.innerHTML = '';
+
+      history.forEach(item => {
+        const chip = document.createElement('button');
+        chip.className = 'history-chip';
+        const flag = { 'pt-BR':'🇧🇷','en-US':'🇺🇸','es-ES':'🇪🇸','fr-FR':'🇫🇷','it-IT':'🇮🇹','de-DE':'🇩🇪' }[item.lang] || '🌐';
+        chip.innerHTML = `${flag} ${item.word} <span class="chip-lang">${item.lang}</span>`;
+        chip.addEventListener('click', () => {
+          document.getElementById('wordInput').value = item.word;
+          // Set language
+          document.querySelectorAll('.lang-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.lang === item.lang);
+          });
+          selectedLang = item.lang;
+          document.getElementById('searchBtn').textContent = searchLabels[item.lang] || 'Rhyme ♩';
+          search();
+        });
+        attachCursorExpand(chip);
+        container.appendChild(chip);
+      });
+    }
+
+    document.getElementById('historyClear').addEventListener('click', () => {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    });
+
+    // Init history on load
+    renderHistory();
+
+    // ══════════════════════════════════════════════
+    //  LANGUAGE → ISO 639-1 MAP (for RhymeBrain)
+    // ══════════════════════════════════════════════
+    const langToISO = {
+      'pt-BR': 'pt', 'en-US': 'en', 'es-ES': 'es',
+      'fr-FR': 'fr', 'it-IT': 'it', 'de-DE': 'de'
+    };
+
+    // ══════════════════════════════════════════════
+    //  CUSTOM ERROR
+    // ══════════════════════════════════════════════
+    class RhymeError extends Error {
+      constructor(type, userMessage) {
+        super(userMessage);
+        this.type = type;
+        this.userMessage = userMessage;
+      }
+    }
+
+    // ══════════════════════════════════════════════
+    //  RHYMEBRAIN API
+    //  GET https://rhymebrain.com/talk?function=getRhymes&word=WORD&lang=LANG&maxResults=N
+    //  Returns: [{word, score, flags, syllables, freq}, ...]
+    //    score 300 = perfect rhyme, lower = near rhyme
+    //    flags: "a" = offensive, "b" = not in common dict, "c" = not confident
+    // ══════════════════════════════════════════════
+    async function fetchRhymeBrain(word) {
+      const lang = langToISO[selectedLang] || 'en';
+      const encoded = encodeURIComponent(word);
+      const url = `https://rhymebrain.com/talk?function=getRhymes&word=${encoded}&lang=${lang}&maxResults=50`;
+
+      let res;
+      try {
+        res = await fetch(url);
+      } catch {
+        return null; // network failure — will fall through to Claude
+      }
+
+      if (!res.ok) return null;
+
+      let raw;
+      try { raw = await res.json(); } catch { return null; }
+
+      if (!Array.isArray(raw) || raw.length === 0) return null;
+
+      // Filter: skip offensive words, keep confident + semi-confident results
+      const filtered = raw.filter(w =>
+        w.word &&
+        !w.flags?.includes('a') &&   // not offensive
+        w.score >= 200               // reasonable rhyme quality
+      );
+
+      if (filtered.length < 3) return null; // not enough — let Claude handle it
+
+      return filtered;
+    }
+
+    // ══════════════════════════════════════════════
+    //  CLAUDE: enrich RhymeBrain word list
+    //  (group by phonetic suffix + classify word types)
+    // ══════════════════════════════════════════════
+    async function enrichWithClaude(word, rhymeBrainWords, attempt = 1) {
+      const langLabel = langNames[selectedLang];
+
+      // Split into perfect (score=300) and near rhymes, pass both to Claude
+      const perfect = rhymeBrainWords.filter(w => w.score === 300).map(w => w.word);
+      const near    = rhymeBrainWords.filter(w => w.score < 300).map(w => w.word);
+
+      // Limit to avoid hitting max_tokens
+      const wordList = [
+        ...perfect.slice(0, 25),
+        ...near.slice(0, 15)
+      ];
+
+      const systemPrompt = `You are a linguistic assistant for the RhymeTime app.
+You receive a list of words that rhyme with a given word (in ${langLabel}).
+Your job is to group them by shared phonetic ending sound (suffix) and classify each word's grammatical type using ${langLabel} terminology.
+
+CRITICAL: Return ONLY a single valid JSON object. No markdown, no backticks, no text before or after the JSON.
+
+Rules:
+- Create 4–6 groups based on shared ending sounds.
+- Each group needs a "suffix" field (e.g. "-ção", "-ade", "-ar") and a "words" array.
+- Each word needs "word" and "type" (grammatical class in ${langLabel}, e.g. "substantivo", "verbo", "adjetivo").
+- Include as many of the provided words as possible.
+- Do not invent words not in the provided list.
+
+EXACT JSON FORMAT:
+{"word":"INPUT_WORD","language":"LANG_NAME","groups":[{"suffix":"-ção","words":[{"word":"canção","type":"substantivo"}]}]}`;
+
+      const userMsg = `Input word: "${word}"
+Perfect rhymes: ${perfect.slice(0,25).join(', ') || 'none'}
+Near rhymes: ${near.slice(0,15).join(', ') || 'none'}
+Group and classify these words. JSON only.`;
+
+      let response;
+      try {
+        response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1200,
+            system: systemPrompt,
+            messages: [{ role: "user", content: userMsg }]
+          })
+        });
+      } catch (networkErr) {
+        if (attempt < 3) {
+          await new Promise(r => setTimeout(r, 700 * attempt));
+          return enrichWithClaude(word, rhymeBrainWords, attempt + 1);
+        }
+        throw new RhymeError('network', 'Sem conexão com a internet. Verifique sua rede e tente novamente.');
+      }
+
+      return parseClaudeResponse(response, word, attempt,
+        (w, a) => enrichWithClaude(w, rhymeBrainWords, a),
+        ['RhymeBrain', 'Claude AI']
+      );
+    }
+
+    // ══════════════════════════════════════════════
+    //  CLAUDE: standalone rhyme generation (fallback)
+    // ══════════════════════════════════════════════
+    async function fetchFromClaude(word, attempt = 1) {
+      const langLabel = langNames[selectedLang];
+
+      const systemPrompt = `You are RhymeTime, an expert linguist and poet specializing in rhyme identification across languages.
+Find words that rhyme with the given input word in ${langLabel}.
+
+RHYME DEFINITION: Words that share the same or very similar ending sounds from the last stressed syllable onward. Include perfect rhymes and near/slant rhymes. All grammatical classes welcome.
+
+CRITICAL: Your ENTIRE response must be ONE valid JSON object. Nothing before or after it. No markdown, no backticks, no explanation.
+
+Provide 4–6 groups with 4–7 words each. Include grammatical type in ${langLabel} terms.
+
+EXACT FORMAT:
+{"word":"original","language":"language name","groups":[{"suffix":"-ão","words":[{"word":"coração","type":"substantivo"},{"word":"canção","type":"substantivo"}]}]}`;
+
+      let response;
+      try {
+        response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1200,
+            system: systemPrompt,
+            messages: [{ role: "user", content: `Find rhymes for "${word}" in ${langLabel}. JSON only.` }]
+          })
+        });
+      } catch (networkErr) {
+        if (attempt < 3) {
+          await new Promise(r => setTimeout(r, 800 * attempt));
+          return fetchFromClaude(word, attempt + 1);
+        }
+        throw new RhymeError('network', 'Sem conexão com a internet. Verifique sua rede e tente novamente.');
+      }
+
+      return parseClaudeResponse(response, word, attempt,
+        (w, a) => fetchFromClaude(w, a),
+        ['Claude AI']
+      );
+    }
+
+    // ══════════════════════════════════════════════
+    //  SHARED: parse a Claude API response
+    // ══════════════════════════════════════════════
+    async function parseClaudeResponse(response, word, attempt, retryFn, sources) {
+      const langLabel = langNames[selectedLang];
+
+      if (!response.ok) {
+        const status = response.status;
+        if ((status === 529 || status === 500 || status === 503) && attempt < 3) {
+          await new Promise(r => setTimeout(r, 1000 * attempt));
+          return retryFn(word, attempt + 1);
+        }
+        if (status === 401) throw new RhymeError('auth', 'Chave de API inválida ou ausente.');
+        if (status === 429) throw new RhymeError('ratelimit', 'Muitas buscas em sequência. Aguarde alguns segundos e tente de novo.');
+        throw new RhymeError('api', `Erro do servidor (${status}). Tente novamente.`);
+      }
+
+      let data;
+      try { data = await response.json(); }
+      catch { throw new RhymeError('parse', 'Resposta inválida do servidor. Tente novamente.'); }
+
+      if (data.error) {
+        if (data.error.type === 'overloaded_error' && attempt < 3) {
+          await new Promise(r => setTimeout(r, 1200 * attempt));
+          return retryFn(word, attempt + 1);
+        }
+        throw new RhymeError('api', `Erro da API: ${data.error.message || ''}`);
+      }
+
+      const raw = (data.content ?? []).map(b => b.text || '').join('').trim();
+      if (!raw) throw new RhymeError('empty', 'A IA retornou uma resposta vazia. Tente novamente.');
+
+      // Strip markdown fences
+      let jsonStr = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+
+      // Extract JSON object even if model added preamble text
+      const firstBrace = jsonStr.indexOf('{');
+      const lastBrace  = jsonStr.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && (firstBrace > 0 || lastBrace < jsonStr.length - 1)) {
+        jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
+      }
+
+      let parsed;
+      try { parsed = JSON.parse(jsonStr); }
+      catch {
+        if (attempt < 3) {
+          await new Promise(r => setTimeout(r, 600));
+          return retryFn(word, attempt + 1);
+        }
+        throw new RhymeError('json', 'Não foi possível interpretar a resposta. Tente novamente ou use outra palavra.');
+      }
+
+      if (!parsed.groups || !Array.isArray(parsed.groups) || parsed.groups.length === 0) {
+        throw new RhymeError('empty', `Nenhuma rima encontrada para "${word}" em ${langLabel}.`);
+      }
+
+      parsed._sources = sources;
+      return parsed;
+    }
+
+    // ══════════════════════════════════════════════
+    //  SEARCH ORCHESTRATOR
+    // ══════════════════════════════════════════════
+    document.getElementById('wordInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') search();
+    });
+    document.getElementById('searchBtn').addEventListener('click', search);
+
+    function showState(state) {
+      document.getElementById('loadingZone').classList.toggle('visible', state === 'loading');
+      document.getElementById('resultsZone').classList.toggle('visible', state === 'results');
+      document.getElementById('messageZone').classList.toggle('visible', state === 'message');
+    }
+
+    async function search() {
+      const word = document.getElementById('wordInput').value.trim();
+      if (!word) return;
+
+      showState('loading');
+      document.getElementById('searchBtn').disabled = true;
+
+      try {
+        let resultData = null;
+
+        // ── Step 1: try RhymeBrain (supports pt, en, es, fr, it, de) ──
+        const rbWords = await fetchRhymeBrain(word);
+
+        if (rbWords && rbWords.length >= 3) {
+          // ── Step 2: Claude groups + classifies the RhymeBrain words ──
+          resultData = await enrichWithClaude(word, rbWords);
+        } else {
+          // ── Fallback: Claude generates everything from scratch ──
+          resultData = await fetchFromClaude(word);
+        }
+
+        saveToHistory(word, selectedLang);
+        renderResults(resultData, word);
+
+      } catch (err) {
+        console.error(err);
+        const isNoRhymes = err.type === 'empty';
+        document.getElementById('messageIcon').textContent = isNoRhymes ? '🔇' : '🎶';
+        document.getElementById('messageText').textContent =
+          err.userMessage || 'Algo deu errado. Tente novamente.';
+        showState('message');
+      } finally {
+        document.getElementById('searchBtn').disabled = false;
+      }
+    }
+
+    // ══════════════════════════════════════════════
+    //  RENDER RESULTS
+    // ══════════════════════════════════════════════
+    function renderResults(data, originalWord) {
+      if (!data.groups || data.groups.length === 0) {
+        document.getElementById('messageIcon').textContent = '🔇';
+        document.getElementById('messageText').textContent =
+          `Nenhuma rima encontrada para "${originalWord}" — até o silêncio tem ritmo.`;
+        showState('message');
+        return;
+      }
+
+      const totalWords = data.groups.reduce((acc, g) => acc + g.words.length, 0);
+      document.getElementById('resultsQuery').textContent = `"${data.word || originalWord}"`;
+      document.getElementById('resultsMeta').textContent =
+        `${data.language || selectedLang} · ${totalWords} rimas`;
+
+      // Sources badges
+      const sourcesBar = document.getElementById('sourcesBar');
+      sourcesBar.innerHTML = '';
+      const srcs = data._sources || ['Claude AI'];
+      srcs.forEach(src => {
+        const badge = document.createElement('span');
+        badge.className = 'source-badge' + (src === 'Claude AI' ? ' ai' : '');
+        badge.textContent = src;
+        sourcesBar.appendChild(badge);
+      });
+
+      const container = document.getElementById('rhymeGroups');
+      container.innerHTML = '';
+
+      data.groups.forEach((group, i) => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'rhyme-group';
+        groupEl.style.animationDelay = `${i * 0.08}s`;
+
+        const wordsHTML = group.words.map(w => `
+          <div class="word-chip" data-word="${w.word}" title="Clique para copiar">
+            <span class="copy-hint">⎘</span>
+            <span>${w.word}</span>
+            <span class="type-badge">${w.type || ''}</span>
+          </div>
+        `).join('');
+
+        groupEl.innerHTML = `
+          <div class="group-header">
+            <span class="group-suffix">${group.suffix || ''}</span>
+            <div class="group-line"></div>
+            <span class="group-count">${group.words.length} palavras</span>
+          </div>
+          <div class="words-grid">${wordsHTML}</div>
+        `;
+        container.appendChild(groupEl);
+      });
+
+      // Attach copy click + cursor expand to word chips
+      container.querySelectorAll('.word-chip').forEach(chip => {
+        attachCursorExpand(chip);
+        chip.addEventListener('click', () => copyWord(chip.dataset.word, chip));
+      });
+
+      showState('results');
+    }
+  </script>
+</body>
+</html>
